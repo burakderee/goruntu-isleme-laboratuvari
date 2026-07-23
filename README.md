@@ -35,9 +35,4 @@ Arayüz üzerinden uygulanabilen işlemler şunlardır:
 │   ├── ... (diğer algoritmalar)
 │   └── __init__.py
 ├── main.py                     # Arayüz (GUI) ve ana uygulama döngüsü
-├── README.md                   # Proje dokümantasyonu<img width="1916" height="1013" alt="Ekran görüntüsü 2026-07-23 163917" src="https://github.com/user-attachments/assets/3a885499-96d8-4036-829a-fc78a3c668c1" />
-<img width="1917" height="1016" alt="Ekran görüntüsü 2026-07-23 163928" src="https://github.com/user-attachments/assets/2d0b4ab4-0caa-4392-9074-fea285d5bb3c" />
-<img width="1916" height="1013" alt="Ekran görüntüsü 2026-07-23 163917" src="https://github.com/user-attachments/assets/5145a3db-0399-41e4-840e-aaffaacf1ddc" />
-<img width="1917" height="1016" alt="Ekran görüntüsü 2026-07-23 163928" src="https://github.com/user-attachments/assets/59738fbd-227f-4bc5-b942-8cc12be14f08" />
-<img width="1917" height="1016" alt="Ekran görüntüsü 2026-07-23 163928" src="https://github.com/user-attachments/assets/46b60cfe-8b87-43d8-8562-ddc35a05a971" />
-<img width="1916" height="1013" alt="Ekran görüntüsü 2026-07-23 163917" src="https://github.com/user-attachments/assets/2c919384-9e98-407e-af99-94e4d88d1d59" />
+├── README.md                   # Proje dokümantasyonu
