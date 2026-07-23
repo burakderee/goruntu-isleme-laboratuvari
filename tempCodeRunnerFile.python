@@ -1,0 +1,191 @@
+import customtkinter as ctk
+from tkinter import filedialog, messagebox
+import cv2
+import numpy as np
+from PIL import Image
+import os
+
+# --- ARAYÜZ AYARLARI ---
+ctk.set_appearance_mode("Dark")  # Temayı Dark Mode yapıyoruz
+ctk.set_default_color_theme("blue")  # Vurgu rengi mavi
+
+class ModernImageApp(ctk.CTk):
+    def __init__(self):
+        super().__init__()
+
+        # Pencere Ayarları
+        self.title("Görüntü İşleme Laboratuvarı - Proje")
+        self.geometry("1400x800")
+        
+        # Değişkenler
+        self.original_image_cv = None
+        self.current_image_path = None
+
+        # --- GRID DÜZENİ ---
+        # Ekranı 2 sütuna bölüyoruz: Sol (Menü) - Sağ (İçerik)
+        self.grid_columnconfigure(1, weight=1)
+        self.grid_rowconfigure(0, weight=1)
+
+        # 1. SOL PANEL (Sidebar Menü)
+        self.sidebar_frame = ctk.CTkFrame(self, width=250, corner_radius=0)
+        self.sidebar_frame.grid(row=0, column=0, sticky="nsew")
+        self.sidebar_frame.grid_rowconfigure(2, weight=1) # Liste uzasın diye
+
+        # Logo / Başlık
+        self.logo_label = ctk.CTkLabel(self.sidebar_frame, text="Görüntü İşleme\nAlgoritmaları", font=ctk.CTkFont(size=20, weight="bold"))
+        self.logo_label.grid(row=0, column=0, padx=20, pady=(20, 10))
+
+        # Resim Yükle Butonu
+        self.btn_load = ctk.CTkButton(self.sidebar_frame, text="Resim Yükle", command=self.load_image, fg_color="green", hover_color="darkgreen")
+        self.btn_load.grid(row=1, column=0, padx=20, pady=10)
+
+        # İşlem Butonları Listesi (Scrollable)
+        self.scroll_frame = ctk.CTkScrollableFrame(self.sidebar_frame, label_text="İşlemler")
+        self.scroll_frame.grid(row=2, column=0, padx=20, pady=10, sticky="nsew")
+
+        # Butonları buraya ekleyeceğiz
+        self.create_sidebar_buttons()
+
+        # 2. SAĞ PANEL (Görseller ve Kodlar)
+        self.main_content = ctk.CTkFrame(self, corner_radius=0, fg_color="transparent")
+        self.main_content.grid(row=0, column=1, sticky="nsew", padx=20, pady=20)
+        
+        # Görsel Alanı (Üst Kısım)
+        self.image_area = ctk.CTkFrame(self.main_content, fg_color="transparent")
+        self.image_area.pack(fill="x", expand=True)
+
+        # 3 Adet Resim Kutusu (Yan Yana)
+        self.lbl_orig = self.create_image_box(self.image_area, "Orijinal Görüntü")
+        self.lbl_opencv = self.create_image_box(self.image_area, "OpenCV Kütüphanesi")
+        self.lbl_manual = self.create_image_box(self.image_area, "Manuel Algoritma")
+
+        # Kod Alanı (Alt Kısım - Sekmeli Yapı)
+        self.code_tabs = ctk.CTkTabview(self.main_content, height=250)
+        self.code_tabs.pack(fill="both", expand=True, pady=10)
+        
+        self.tab_cv = self.code_tabs.add("OpenCV Kodu")
+        self.tab_man = self.code_tabs.add("Manuel Kod")
+        
+        # Kod Metin Kutuları
+        self.txt_opencv = ctk.CTkTextbox(self.tab_cv, font=("Consolas", 14))
+        self.txt_opencv.pack(fill="both", expand=True)
+        
+        self.txt_manual = ctk.CTkTextbox(self.tab_man, font=("Consolas", 14))
+        self.txt_manual.pack(fill="both", expand=True)
+
+    def create_sidebar_buttons(self):
+        # İşlemleri buraya liste olarak yazacağız
+        operations = [
+            ("1. Griye Çevirme (Grayscale)", self.apply_grayscale),
+            ("2. Eşikleme (Threshold)", self.placeholder_func),
+            ("3. Negatif Görüntü", self.placeholder_func),
+            # Diğer ders konuları buraya eklenecek...
+        ]
+
+        for text, command in operations:
+            btn = ctk.CTkButton(self.scroll_frame, text=text, command=command, anchor="w", fg_color="transparent", border_width=1, text_color=("gray10", "#DCE4EE"))
+            btn.pack(fill="x", pady=2)
+
+    def create_image_box(self, parent, title):
+        frame = ctk.CTkFrame(parent)
+        frame.pack(side="left", fill="both", expand=True, padx=5)
+        
+        lbl_title = ctk.CTkLabel(frame, text=title, font=("Arial", 12, "bold"))
+        lbl_title.pack(pady=5)
+        
+        lbl_img = ctk.CTkLabel(frame, text="Resim Yok", text_color="gray")
+        lbl_img.pack(expand=True)
+        return lbl_img
+
+    def placeholder_func(self):
+        messagebox.showinfo("Bilgi", "Bu özellik henüz eklenmedi.")
+
+    # --- YARDIMCI FONKSİYONLAR ---
+
+    def read_image_universal(self, path):
+        """
+        Türkçe karakter veya farklı dosya yolu sorunlarını aşmak için
+        resmi binary olarak okuyup OpenCV formatına çevirir.
+        """
+        try:
+            with open(path, "rb") as f:
+                bytes_data = bytearray(f.read())
+                numpy_array = np.asarray(bytes_data, dtype=np.uint8)
+                img = cv2.imdecode(numpy_array, cv2.IMREAD_COLOR)
+                return img
+        except Exception as e:
+            return None
+
+    def load_image(self):
+        path = filedialog.askopenfilename(filetypes=[("Image files", "*.jpg *.png *.jpeg")])
+        if not path:
+            return
+        
+        self.current_image_path = path
+        
+        # Evrensel okuma fonksiyonumuzu kullanıyoruz
+        self.original_image_cv = self.read_image_universal(path)
+
+        if self.original_image_cv is None:
+            messagebox.showerror("Hata", "Resim okunamadı! Dosya yolu veya formatı bozuk olabilir.")
+            return
+
+        # BGR'den RGB'ye çevirip göster
+        img_rgb = cv2.cvtColor(self.original_image_cv, cv2.COLOR_BGR2RGB)
+        self.display_image(img_rgb, self.lbl_orig)
+
+    def display_image(self, cv_img, label_widget):
+        # Resmi CTkImage formatına çevirip gösteriyoruz
+        h, w = cv_img.shape[:2]
+        img_pil = Image.fromarray(cv_img)
+        
+        # Ekrana sığacak bir oran belirliyoruz (Genişlik 300px sabit)
+        my_image = ctk.CTkImage(light_image=img_pil, dark_image=img_pil, size=(300, 300 * h // w))
+        
+        label_widget.configure(image=my_image, text="")
+        label_widget.image = my_image # Referansı tut
+
+    # --- ALGORİTMALAR ---
+    
+    def apply_grayscale(self):
+        if self.original_image_cv is None:
+            messagebox.showwarning("Hata", "Önce resim yükleyin!")
+            return
+
+        img = self.original_image_cv.copy()
+        
+        # 1. OpenCV Yöntemi
+        gray_cv = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+        display_cv = cv2.cvtColor(gray_cv, cv2.COLOR_GRAY2RGB)
+        self.display_image(display_cv, self.lbl_opencv)
+        
+        # Kod Gösterimi (OpenCV)
+        self.txt_opencv.delete("1.0", "end")
+        self.txt_opencv.insert("end", """
+# OpenCV ile Griye Çevirme
+gray_image = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+""")
+
+        # 2. Manuel Yöntem
+        # Formül: 0.114*B + 0.587*G + 0.299*R (OpenCV BGR olduğu için sıra böyle)
+        B, G, R = img[:,:,0], img[:,:,1], img[:,:,2]
+        gray_manual = 0.114 * B + 0.587 * G + 0.299 * R
+        gray_manual = gray_manual.astype(np.uint8)
+        
+        display_manual = cv2.cvtColor(gray_manual, cv2.COLOR_GRAY2RGB)
+        self.display_image(display_manual, self.lbl_manual)
+        
+        # Kod Gösterimi (Manuel)
+        self.txt_manual.delete("1.0", "end")
+        self.txt_manual.insert("end", """
+# Manuel (NumPy) Griye Çevirme
+# Formül: Y = 0.299*R + 0.587*G + 0.114*B
+
+B, G, R = img[:,:,0], img[:,:,1], img[:,:,2]
+gray = 0.114 * B + 0.587 * G + 0.299 * R
+gray = gray.astype(np.uint8)
+""")
+
+if __name__ == "__main__":
+    app = ModernImageApp()
+    app.mainloop()
